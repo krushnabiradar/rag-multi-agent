@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent RAG Hub</title>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Style Sheet -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Left Sidebar: Document Manager & Settings -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-brain" style="color: #fff; font-size: 0.9rem;"></i>
+                </div>
+                <div class="brand-name">Multi-Agent RAG</div>
+            </div>
+
+            <!-- Drag and Drop Upload -->
+            <div class="upload-section">
+                <div class="dropzone" id="dropzone">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <p>Drag & drop documents here</p>
+                    <span>Supports PDF, TXT, MD</span>
+                    <input type="file" id="fileInput" accept=".pdf,.txt,.md" style="display: none;">
+                </div>
+                <div id="uploadProgress" style="display: none; margin-top: 10px; font-size: 0.75rem; color: var(--color-secondary);">
+                    <i class="fa-solid fa-spinner fa-spin"></i> Uploading document...
+                </div>
+            </div>
+
+            <!-- Documents List -->
+            <div class="file-section">
+                <div class="section-title">
+                    <span>Documents Hub</span>
+                    <i class="fa-solid fa-folder-open" style="color: var(--text-dim);"></i>
+                </div>
+                <div class="file-list" id="fileList">
+                    <!-- Dynamic Document Items Go Here -->
+                    <div class="empty-state" style="text-align: center; color: var(--text-dim); font-size: 0.8rem; padding: 20px 0;">
+                        No documents uploaded yet.
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Settings -->
+            <div class="settings-section">
+                <div class="section-title">
+                    <span>Settings</span>
+                    <i class="fa-solid fa-sliders" style="color: var(--text-dim);"></i>
+                </div>
+                <div class="form-group">
+                    <label for="apiKey">Gemini API Key</label>
+                    <input type="password" id="apiKey" class="form-control" placeholder="Paste api key here...">
+                </div>
+                <div class="form-group">
+                    <label for="modelSelect">LLM Model</label>
+                    <select id="modelSelect" class="form-control">
+                        <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+                        <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+                    </select>
+                </div>
+                <button id="saveSettingsBtn" class="btn-primary" style="margin-bottom: 8px;">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Configuration
+                </button>
+                <button id="clearDbBtn" class="btn-primary" style="background: transparent; border: 1px solid var(--border-glass); color: var(--text-muted);">
+                    <i class="fa-solid fa-trash-can"></i> Clear Knowledge Base
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-area">
+            <header class="chat-header">
+                <div class="chat-header-info">
+                    <h2 id="chatTitle">RAG Chat Session</h2>
+                    <div class="system-status">
+                        <span class="status-indicator"></span>
+                        <span>Connected to Multi-Agent Engine</span>
+                    </div>
+                </div>
+                <button id="newChatBtn" class="btn-primary" style="width: auto; padding: 8px 16px;">
+                    <i class="fa-solid fa-plus"></i> New Thread
+                </button>
+            </header>
+
+            <!-- Chat Messages -->
+            <div class="messages-container" id="messagesContainer">
+                <!-- Welcome Message -->
+                <div class="message-wrapper assistant">
+                    <div class="message-bubble">
+                        <h3>Welcome to Multi-Agent RAG!</h3>
+                        <p style="margin-top: 8px;">
+                            This advanced RAG system utilizes LangGraph to orchestrate a team of specialized agents:
+                        </p>
+                        <ul style="margin: 10px 0 10px 20px; font-size: 0.85rem; color: var(--text-muted);">
+                            <li><strong>Query Analysis Agent</strong>: Identifies search queries and decides between Web vs Document search.</li>
+                            <li><strong>Retrieval Agent</strong>: Queries the Web Search and Vector DB MCP Servers.</li>
+                            <li><strong>Re-ranking Agent</strong>: Scores retrieved context for precise relevancy.</li>
+                            <li><strong>Generation Agent</strong>: Synthesizes draft answers based on validated sources.</li>
+                            <li><strong>Citation Agent</strong>: Formulates final responses and removes hallucinated claims.</li>
+                        </ul>
+                        <p style="font-size: 0.85rem;">
+                            To begin, configure your <strong>Gemini API Key</strong>, upload a few files, and start querying!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Input -->
+            <div class="input-section">
+                <div class="input-container">
+                    <textarea id="chatInput" class="chat-input" placeholder="Type a message or ask a question about your documents..." rows="1"></textarea>
+                    <div class="input-actions">
+                        <button id="sendBtn" class="btn-icon btn-send">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar: Agent Trace Log -->
+        <aside class="trace-panel">
+            <div class="trace-header">
+                <h3>Agent Execution Graph</h3>
+                <div class="active-dots" id="activeDots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+            </div>
+
+            <!-- Visual Agent Graph Nodes -->
+            <div class="agent-graph-visual">
+                <div class="graph-nodes">
+                    <div class="graph-node" id="node-start">
+                        <i class="fa-solid fa-play"></i> Orchestrator Start
+                    </div>
+                    <div class="graph-node" id="node-query_analysis">
+                        <i class="fa-solid fa-magnifying-glass"></i> Query Analysis
+                    </div>
+                    <div class="graph-node" id="node-retrieval">
+                        <i class="fa-solid fa-database"></i> Retrieval Agent
+                    </div>
+                    <div class="graph-node" id="node-reranking">
+                        <i class="fa-solid fa-arrow-down-wide-short"></i> Re-ranking Agent
+                    </div>
+                    <div class="graph-node" id="node-generation">
+                        <i class="fa-solid fa-pen-nib"></i> Generation Agent
+                    </div>
+                    <div class="graph-node" id="node-citation">
+                        <i class="fa-solid fa-feather-pointed"></i> Citation Agent
+                    </div>
+                    <div class="graph-node" id="node-end">
+                        <i class="fa-solid fa-check-double"></i> Orchestrator End
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chronological Timeline -->
+            <div class="trace-timeline" id="traceTimeline">
+                <div class="empty-state" style="text-align: center; color: var(--text-dim); font-size: 0.8rem; padding: 40px 0;">
+                    <i class="fa-solid fa-network-wired" style="font-size: 1.5rem; color: var(--border-glass); display: block; margin-bottom: 8px;"></i>
+                    Timeline logs will stream here during query execution.
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- Hover Tooltip for Citations -->
+    <div class="citation-tooltip" id="citationTooltip">
+        <div class="citation-tooltip-header" id="tooltipHeader">Source: document.pdf</div>
+        <div class="citation-tooltip-snippet" id="tooltipSnippet">snippet text</div>
+    </div>
+
+    <!-- Main Logic Script -->
+    <script src="js/app.js"></script>
+</body>
+</html>
